@@ -41,6 +41,17 @@ heartline track.gpx heart.tcx
 5. Adds speed to every point, from the GPS positions over a one-second window to smooth out jitter.
 6. Writes a GPX 1.1 file using the Garmin TrackPointExtension (`gpxtpx:hr`, `gpxtpx:speed`), which overlay tools and Strava understand.
 
+## Using the output
+
+The merged file is a normal GPX 1.1 track with heart rate and speed on every point, so anything that reads heart rate from GPX can use it.
+
+- **[OVRLEY](https://github.com/spirokai/OVRLEY)** (free, open source). Import your video, then import the merged GPX as the activity. It replaces the camera's own data, so you get GPS, speed and heart rate from one source. Check the sync on a moment you can see in both (leaving the pits is a good one), add your speed, heart rate and map widgets, and export.
+- **[Telemetry Overlay](https://goprotelemetryextractor.com)** (paid). Load the merged GPX as the telemetry file for your clip.
+- **Shotcut and Kdenlive.** Their GPS filters read GPX directly. In Shotcut's GPS Text filter, `#hr#` shows the heart rate.
+- **Strava, Garmin Connect and other training apps.** Upload the merged GPX like any activity file to get the route and heart rate together.
+
+To put the overlay into DaVinci Resolve, export a transparent overlay from one of these tools and place it on a track above your footage. A native Resolve script is planned.
+
 ## Options
 
 | Option | Default | What it does |
