@@ -1,11 +1,11 @@
-# gpx-hr-merge
+# heartline
 
 Add heart rate from your watch to the GPS track from your camera, so a video overlay can show speed, position and heart rate from one file.
 
 I built this for karting and track-day videos. My GoPro records GPS. My Fitbit records heart rate. Overlay tools that read one data source at a time make you choose between them. This merges both into a single GPX, with heart rate and speed on every point.
 
 ```
-python3 gpx_hr_merge.py track.gpx heart.tcx -o merged.gpx
+python3 heartline.py track.gpx heart.tcx -o merged.gpx
 ```
 
 ```
@@ -17,6 +17,11 @@ Wrote merged.gpx
 ```
 
 One Python file, standard library only. Python 3.9 or newer.
+
+```
+pip install git+https://github.com/felipecabargas/heartline
+heartline track.gpx heart.tcx
+```
 
 ## What you need
 

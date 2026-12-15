@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "heartline"
+version = "1.0.0"
+description = "Add heart rate from a watch (Fitbit, Garmin TCX) to a GPS track (GoPro GPX) for video overlays"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Felipe Cabargas" }]
+requires-python = ">=3.9"
+keywords = ["gpx", "tcx", "heart rate", "gopro", "fitbit", "overlay", "telemetry"]
+
+[project.urls]
+Homepage = "https://github.com/felipecabargas/heartline"
+
+[project.scripts]
+heartline = "heartline:main"
+
+[tool.setuptools]
+py-modules = ["heartline"]

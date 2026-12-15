@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-gpx-hr-merge: add heart rate from a watch export (TCX) to a GPS track (GPX).
+heartline: add heart rate from a watch export (TCX) to a GPS track (GPX).
 
 Built for action-camera overlays: take the GPS track from a GoPro, the heart
 rate from a Fitbit (or any watch that exports TCX), and write one GPX file that
@@ -9,7 +9,7 @@ one data source at a time (OVRLEY, for example) can then show all three.
 
 Standard library only. Python 3.9+.
 
-    python3 gpx_hr_merge.py track.gpx heart.tcx -o merged.gpx
+    python3 heartline.py track.gpx heart.tcx -o merged.gpx
 """
 import argparse
 import bisect
@@ -133,7 +133,7 @@ def merge(gpx_path, tcx_path, out_path, name=None, offset=0.0, max_gap=10.0, wit
     title = name or "GPS + heart rate"
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx xmlns="%s" xmlns:gpxtpx="%s" version="1.1" creator="gpx-hr-merge %s">' % (GPX_NS[0], TPX_NS, __version__),
+        '<gpx xmlns="%s" xmlns:gpxtpx="%s" version="1.1" creator="heartline %s">' % (GPX_NS[0], TPX_NS, __version__),
         "<metadata><name>%s</name></metadata>" % esc(title),
         "<trk><name>%s</name><trkseg>" % esc(title),
     ]
@@ -168,6 +168,7 @@ def merge(gpx_path, tcx_path, out_path, name=None, offset=0.0, max_gap=10.0, wit
 
 def main(argv=None):
     ap = argparse.ArgumentParser(
+        prog="heartline",
         description="Add heart rate from a TCX file (Fitbit, Garmin, ...) to a GPX track (GoPro, phone, ...).")
     ap.add_argument("gpx", help="GPS track (.gpx), for example exported from GoPro footage")
     ap.add_argument("tcx", help="heart rate export (.tcx), for example from Fitbit")
@@ -178,7 +179,7 @@ def main(argv=None):
     ap.add_argument("--max-gap", type=float, default=10.0,
                     help="don't interpolate heart rate across gaps longer than this, in seconds (default 10)")
     ap.add_argument("--no-speed", action="store_true", help="don't add a speed field to each point")
-    ap.add_argument("--version", action="version", version="gpx-hr-merge " + __version__)
+    ap.add_argument("--version", action="version", version="heartline " + __version__)
     a = ap.parse_args(argv)
 
     out = a.output or re.sub(r"\.gpx$", "", a.gpx, flags=re.I) + "_hr.gpx"

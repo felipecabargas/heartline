@@ -1,7 +1,7 @@
 import os, sys, tempfile, unittest
 import xml.etree.ElementTree as ET
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import gpx_hr_merge as m
+import heartline as m
 
 TPX = "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}"
 
