@@ -52,7 +52,9 @@ The merged file is a normal GPX 1.1 track with heart rate and speed on every poi
 
 For DaVinci Resolve, use the script below.
 
-## DaVinci Resolve
+## DaVinci Resolve (experimental)
+
+> **Experimental.** Tested in DaVinci Resolve 21 (free) on macOS with one composition. Not yet tried on Windows or Linux, or on long clips. Node names, inputs and the dialog may change. Please [open an issue](https://github.com/felipecabargas/heartline/issues) if it breaks for you.
 
 `resolve/Heartline.lua` builds the overlay inside Resolve itself, as normal Fusion nodes: a BPM number, a small `BPM` label and a heart that beats at your real heart rate. It works in the free version, and since it's Lua, which Resolve has built in, there's nothing else to install.
 

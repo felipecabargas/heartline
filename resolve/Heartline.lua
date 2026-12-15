@@ -1,5 +1,9 @@
 --[[
-Heartline for DaVinci Resolve
+Heartline for DaVinci Resolve (EXPERIMENTAL)
+
+Tested in Resolve 21 (free) on macOS. Node names, inputs and the dialog may
+change between versions. Report problems at
+https://github.com/felipecabargas/heartline/issues
 
 A Fusion comp script that reads a heartline GPX (a GPS track with heart rate)
 and builds a live heart-rate overlay in the open composition: a BPM number,
@@ -21,7 +25,7 @@ the data and never touches your fonts, colours, sizes or positions.
 https://github.com/felipecabargas/heartline  (MIT)
 ]]
 
-local VERSION = "0.1.0"
+local VERSION = "0.1.0-experimental"
 local PREFIX = "Heartline_"
 local MAX_GAP = 10       -- seconds without a sample before the number goes blank
 local YELLOW = {243 / 255, 1.0, 82 / 255}   -- #F3FF52
