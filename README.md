@@ -50,7 +50,30 @@ The merged file is a normal GPX 1.1 track with heart rate and speed on every poi
 - **Shotcut and Kdenlive.** Their GPS filters read GPX directly. In Shotcut's GPS Text filter, `#hr#` shows the heart rate.
 - **Strava, Garmin Connect and other training apps.** Upload the merged GPX like any activity file to get the route and heart rate together.
 
-To put the overlay into DaVinci Resolve, export a transparent overlay from one of these tools and place it on a track above your footage. A native Resolve script is planned.
+For DaVinci Resolve, use the script below.
+
+## DaVinci Resolve
+
+`resolve/Heartline.lua` builds the overlay inside Resolve itself, as normal Fusion nodes: a BPM number, a small `BPM` label and a heart that beats at your real heart rate. It works in the free version, and since it's Lua, which Resolve has built in, there's nothing else to install.
+
+**Install.** Copy `Heartline.lua` into Resolve's comp scripts folder, then restart Resolve:
+
+- macOS: `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Comp/`
+- Windows: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Scripts\Comp\`
+- Linux: `~/.local/share/DaVinciResolve/Fusion/Scripts/Comp/`
+
+**Run.** Open your clip on the Fusion page and pick Workspace > Scripts > Comp > Heartline. Then fill in the dialog:
+
+| Field | What to put |
+|---|---|
+| Heartline GPX | The merged file from `heartline` |
+| Sync frame | A frame in the clip where you know the time. The first frame is fine. |
+| UTC time at that frame | Its time in UTC, like `2026-10-29 10:45:00.0`. Leave it blank to start at the first heart-rate sample. With a GoPro, the GPS time in the merged file is the clock to trust. |
+| Font, Font style | Any font on your computer. Defaults to Helvetica Neue Bold on a Mac and Arial Bold on Windows. |
+
+It adds the `Heartline_*` nodes in front of MediaOut and prints how many seconds got a heart rate. Move and restyle them however you like. Running the script again (new file, new sync) only swaps the data, so your styling stays. The heart rate lives in expressions rather than keyframes, which keeps long clips fast.
+
+It works on one Fusion composition at a time. Speed and a track map are next.
 
 ## Options
 
@@ -73,6 +96,8 @@ If the output says no points got a heart rate, the files don't overlap in time. 
 ```
 python3 -m unittest discover -s tests
 ```
+
+The Resolve script's tests run its Lua with LuaJIT, the same engine Fusion uses. They need `pip install lupa` and are skipped without it.
 
 ## License
 
