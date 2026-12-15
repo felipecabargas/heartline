@@ -2,6 +2,10 @@
 
 Add heart rate from your watch to the GPS track from your camera, so a video overlay can show speed, position and heart rate from one file.
 
+<p align="center"><img src="docs/demo.gif" width="320" alt="Onboard F4 footage at the Nürburgring with speed, heart rate and a track map overlaid"></p>
+
+<p align="center"><em>The kind of overlay this is for: speed and track map from GPS, heart rate from a Fitbit. F4 at the Nürburgring, October 2026.</em></p>
+
 I built this for karting and track-day videos. My GoPro records GPS. My Fitbit records heart rate. Overlay tools that read one data source at a time make you choose between them. This merges both into a single GPX, with heart rate and speed on every point.
 
 ```
