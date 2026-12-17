@@ -73,7 +73,7 @@ For DaVinci Resolve, use the script below.
 | UTC time at that frame | Its time in UTC, like `2026-10-29 10:45:00.0`. Leave it blank to start at the first heart-rate sample. With a GoPro, the GPS time in the merged file is the clock to trust. |
 | Font, Font style | Any font on your computer. Defaults to Helvetica Neue Bold on a Mac and Arial Bold on Windows. |
 
-It adds the `Heartline_*` nodes in front of MediaOut and prints how many seconds got a heart rate. Move and restyle them however you like. Running the script again (new file, new sync) only swaps the data, so your styling stays. The heart rate lives in expressions rather than keyframes, which keeps long clips fast.
+It adds the `Heartline_*` nodes in front of MediaOut and prints how many seconds got a heart rate. The layout matches the overlay in the GIF above: a red heart, then the number, then a smaller `BPM` on the same line, which follows the number whether it has two or three digits. It starts top left. To move or scale the whole thing, use the `Heartline_Position` node. Restyle colours and sizes however you like. Running the script again (new file, new sync) only swaps the data, so your styling stays. The heart rate lives in expressions rather than keyframes, which keeps long clips fast.
 
 It works on one Fusion composition at a time. Speed and a track map are next.
 

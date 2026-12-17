@@ -81,6 +81,19 @@ class ResolveScriptTest(unittest.TestCase):
         number()
         pulse()
 
+    def test_label_follows_digit_count(self):
+        bpm = self.lua.table_from([99, 100, -1, 140])
+        self.assertEqual(self.hl.digit_string(bpm), "2333")
+        g = self.lua.globals()
+        self.lua.execute("function Point(x, y) return {x, y} end")
+        label = self.lua.eval("function(e) return (loadstring or load)('return ' .. e) end")(
+            self.hl.label_expression(bpm, 0, 25, 0.2, 0.7, 0.03, 0.01))
+        g.time = 0
+        self.assertAlmostEqual(label()[1], 0.2 + 2 * 0.03 + 0.01)
+        g.time = 30
+        self.assertAlmostEqual(label()[1], 0.2 + 3 * 0.03 + 0.01)
+        self.assertAlmostEqual(label()[2], 0.7)
+
 
 if __name__ == "__main__":
     unittest.main()

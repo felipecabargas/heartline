@@ -30,7 +30,7 @@ local PREFIX = "Heartline_"
 local MAX_GAP = 10       -- seconds without a sample before the number goes blank
 local YELLOW = {243 / 255, 1.0, 82 / 255}   -- #F3FF52
 local WHITE = {1.0, 1.0, 1.0}
-local RED = {230 / 255, 40 / 255, 50 / 255}
+local RED = {228 / 255, 38 / 255, 52 / 255}
 
 -- ---------------------------------------------------------------------------
 -- Data (no Fusion needed; tested in tests/test_resolve.py)
@@ -56,7 +56,7 @@ local function default_font()
   return "DejaVu Sans", "Bold"
 end
 
--- A system font with the outline heart glyph (U+2661).
+-- A system font with the heart glyph (U+2665).
 local function heart_font()
   local o = os_name()
   if o == "mac" then return "Apple Symbols", "Regular" end
@@ -196,6 +196,27 @@ local function pulse_expression(beats, frame0, fps, step, amount, length)
     lua_list(beats, "%.3f"), frame0, fps, step, length, amount, length)
 end
 
+-- Digits shown at each step (2 or 3), as one string, so "BPM" can sit right after the number.
+local function digit_string(bpm)
+  local parts, last = {}, 3
+  for i, b in ipairs(bpm) do
+    if b >= 0 then last = #tostring(b) end
+    parts[i] = tostring(last)
+  end
+  return table.concat(parts)
+end
+
+-- Simple Expression for the BPM label's Center: just after the last digit, on the same baseline.
+local function label_expression(bpm, frame0, fps, x0, y0, adv, gap, step)
+  step = step or 1
+  return string.format(
+    "Point(%.5f + (function() local s='%s' " ..
+    "local i=math.floor((time-(%d))/(%.6f*%.6f))+1 " ..
+    "if i<1 then i=1 end if i>#s then i=#s end " ..
+    "return tonumber(s:sub(i,i)) end)()*%.5f + %.5f, %.5f)",
+    x0, digit_string(bpm), frame0, fps, step, adv, gap, y0)
+end
+
 -- ---------------------------------------------------------------------------
 -- Fusion
 -- ---------------------------------------------------------------------------
@@ -212,6 +233,8 @@ local function text_tool(c, name, x, y, font, style, size, rgb, text)
   t:SetInput("Font", font)
   t:SetInput("Style", style)
   t:SetInput("Size", size)
+  t:SetInput("CenterOnBaseOfFirstLine", 1)   -- Center sits on the baseline
+  t:SetInput("HorizontalLeftCenterRight", -1) -- and at the left edge of the text
   set_color(t, rgb)
   if text then t:SetInput("StyledText", text) end
   return t
@@ -222,11 +245,61 @@ local function named(tool, name)
   return tool
 end
 
+-- Render a throwaway Text+ and measure its ink, in frame units (x: share of width,
+-- y: share of height), relative to its Center. Anchored on the baseline and left edge,
+-- or centred, the same way the real node will be.
+local function measure(c, font, style, size, text, baseline_left)
+  local t = c:AddTool("TextPlus", -40, -40)
+  t:SetInput("Font", font)
+  t:SetInput("Style", style)
+  t:SetInput("Size", size)
+  t:SetInput("StyledText", text)
+  if baseline_left then
+    t:SetInput("CenterOnBaseOfFirstLine", 1)
+    t:SetInput("HorizontalLeftCenterRight", -1)
+  end
+  t:SetInput("Center", {0.5, 0.5})
+  local img = t.Output[c.CurrentTime]
+  local box = {l = 0, r = size * 1.6, b = 0, t = size * 0.7}      -- rough fallback
+  if img and img.DataWindow and img.Width and img.Width > 0 then
+    local dw, W, Hh = img.DataWindow, img.Width, img.Height
+    box = {l = (dw[1] - W / 2) / W, r = (dw[3] - W / 2) / W,
+           b = (dw[2] - Hh / 2) / Hh, t = (dw[4] - Hh / 2) / Hh}
+  end
+  t:Delete()
+  return box
+end
+
+-- Where everything goes, from the fonts' real metrics: the heart's ink sits on the
+-- digits' centre line, the number follows it, and "BPM" follows the last digit.
+local function layout(c, font, style, x_left, base_y, size)
+  local d = measure(c, font, style, size, "188", true)
+  local adv, cap, bearing = (d.r - d.l) / 3, d.t, d.l
+  local hfont, hstyle = heart_font()
+  local h = measure(c, hfont, hstyle, size, "\226\153\165", false)
+  local k = (cap * 1.15) / math.max(h.t - h.b, 1e-4)             -- heart a touch taller than the digits
+  local L = {}
+  L.size, L.hfont, L.hstyle, L.hsize = size, hfont, hstyle, size * k
+  local heart_w = (h.r - h.l) * k
+  local yc = base_y + cap / 2
+  L.heart = {x_left - h.l * k, yc - (h.b + h.t) / 2 * k}         -- node Center, so the ink lands right
+  L.pivot = {x_left + heart_w / 2, yc}                            -- beat around the ink's centre
+  L.x0 = x_left + heart_w + adv * 0.35 - bearing
+  L.y0 = base_y
+  L.adv, L.gap = adv, adv * 0.22
+  L.label_size = size * 0.48
+  return L
+end
+
 -- Create the Heartline nodes next to MediaOut and wire them in before it.
 local function build(c, font, style)
-  local x, y = 0.86, 0.14
-  local hx = x - 0.11
-  local hfont, hstyle = heart_font()
+  local W = c:GetPrefs("Comp.FrameFormat.Width") or 1920
+  local Hh = c:GetPrefs("Comp.FrameFormat.Height") or 1080
+  local portrait = Hh > W
+  -- top left, like the reels: a bit lower and larger on a vertical video
+  local size = portrait and 0.075 or 0.045
+  local x_left, base_y = (portrait and 0.055 or 0.04), (portrait and 0.70 or 0.86)
+  local L = layout(c, font, style, x_left, base_y, size)
 
   local out
   for _, t in pairs(c:GetToolList(false, "MediaOut") or {}) do out = t break end
@@ -237,31 +310,37 @@ local function build(c, font, style)
     if px then ox, oy = px, py end
   end
 
-  local number = text_tool(c, PREFIX .. "BPM", ox - 5, oy + 2, font, style, 0.09, YELLOW)
-  number:SetInput("Center", {x, y})
-  local label = text_tool(c, PREFIX .. "Label", ox - 5, oy + 3, font, style, 0.03, WHITE, "BPM")
-  label:SetInput("Center", {x, y - 0.065})
-  local heart = text_tool(c, PREFIX .. "Heart", ox - 5, oy + 4, hfont, hstyle, 0.075, RED, "\226\153\161")
-  heart:SetInput("Center", {hx, y})
+  local number = text_tool(c, PREFIX .. "BPM", ox - 6, oy + 2, font, style, L.size, YELLOW)
+  number:SetInput("Center", {L.x0, L.y0})
+  local label = text_tool(c, PREFIX .. "Label", ox - 6, oy + 3, font, style, L.label_size, WHITE, "BPM")
+  label:SetInput("Center", {L.x0 + 3 * L.adv + L.gap, L.y0})
+  local heart = text_tool(c, PREFIX .. "Heart", ox - 6, oy + 4, L.hfont, L.hstyle, L.hsize, RED, "\226\153\165")
+  heart:SetInput("CenterOnBaseOfFirstLine", 0)
+  heart:SetInput("HorizontalLeftCenterRight", 0)
+  heart:SetInput("Center", L.heart)
 
-  local pulse = named(c:AddTool("Transform", ox - 4, oy + 4), "Pulse")
+  local pulse = named(c:AddTool("Transform", ox - 5, oy + 4), "Pulse")
   pulse:ConnectInput("Input", heart)
-  pulse:SetInput("Pivot", {hx, y})
+  pulse:SetInput("Pivot", L.pivot)
 
-  local m1 = named(c:AddTool("Merge", ox - 4, oy + 2), "Merge1")
+  local m1 = named(c:AddTool("Merge", ox - 5, oy + 2), "Merge1")
   m1:ConnectInput("Background", number)
   m1:ConnectInput("Foreground", label)
-  local m2 = named(c:AddTool("Merge", ox - 3, oy + 2), "Merge2")
+  local m2 = named(c:AddTool("Merge", ox - 4, oy + 2), "Merge2")
   m2:ConnectInput("Background", m1)
   m2:ConnectInput("Foreground", pulse)
 
   local overlay = m2
-  local shadow = c:AddTool("Shadow", ox - 2, oy + 2)
+  local shadow = c:AddTool("Shadow", ox - 3, oy + 2)
   if shadow then
     named(shadow, "Shadow")
     shadow:ConnectInput("Input", m2)
     overlay = shadow
   end
+  -- move or scale the whole overlay here
+  local position = named(c:AddTool("Transform", ox - 2, oy + 2), "Position")
+  position:ConnectInput("Input", overlay)
+  overlay = position
 
   local final = named(c:AddTool("Merge", ox - 1, oy + 1), "Over")
   final:ConnectInput("Foreground", overlay)
@@ -271,6 +350,26 @@ local function build(c, font, style)
     out:ConnectInput("Input", final)
   end
   return number
+end
+
+-- Re-space an existing overlay around the number where it is now (after a font change).
+local function respace(c, number, font, style)
+  local ctr = number:GetInput("Center")
+  local x0, y0 = ctr[1], ctr[2]
+  local size = number:GetInput("Size")
+  local heart = c:FindTool(PREFIX .. "Heart")
+  local probe = layout(c, font, style, 0, y0, size)
+  local x_left = x0 - probe.x0                                -- keep the number where it is
+  local L = layout(c, font, style, x_left, y0, size)
+  local label = c:FindTool(PREFIX .. "Label")
+  if label then label:SetInput("Size", L.label_size) end
+  if heart then
+    heart:SetInput("Size", L.hsize)
+    heart:SetInput("Center", L.heart)
+    local pulse = c:FindTool(PREFIX .. "Pulse")
+    if pulse then pulse:SetInput("Pivot", L.pivot) end
+  end
+  return L
 end
 
 local function ask(c, d)
@@ -341,6 +440,11 @@ local function run(c)
     end
   end
   number.StyledText:SetExpression(text_expression(bpm, first, fps))
+  local L = respace(c, number, answer.font, answer.style)
+  local label = c:FindTool(PREFIX .. "Label")
+  if label then
+    label.Center:SetExpression(label_expression(bpm, first, fps, L.x0, L.y0, L.adv, L.gap))
+  end
   local pulse = c:FindTool(PREFIX .. "Pulse")
   if pulse then pulse.Size:SetExpression(pulse_expression(beats, first, fps)) end
   c:EndUndo(true)
@@ -357,6 +461,7 @@ local M = {
   VERSION = VERSION, parse_time = parse_time, format_utc = format_utc,
   read_hr = read_hr, hr_at = hr_at, build_series = build_series,
   text_expression = text_expression, pulse_expression = pulse_expression,
+  label_expression = label_expression, digit_string = digit_string,
   default_font = default_font,
 }
 
