@@ -342,12 +342,18 @@ local function build(c, font, style)
   position:ConnectInput("Input", overlay)
   overlay = position
 
-  local final = named(c:AddTool("Merge", ox - 1, oy + 1), "Over")
-  final:ConnectInput("Foreground", overlay)
   if out then
     local src = out.Input:GetConnectedOutput()
-    if src then final.Background:ConnectTo(src) end
-    out:ConnectInput("Input", final)
+    if src then
+      -- over the clip
+      local final = named(c:AddTool("Merge", ox - 1, oy + 1), "Over")
+      final:ConnectInput("Foreground", overlay)
+      final.Background:ConnectTo(src)
+      out:ConnectInput("Input", final)
+    else
+      -- an empty composition: a Merge with no background renders nothing, so send the overlay straight out
+      out:ConnectInput("Input", overlay)
+    end
   end
   return number
 end
